@@ -1,0 +1,49 @@
+# Dependencies and generated output
+node_modules/
+/dist/
+/src-tauri/target/
+/src-tauri/gen/schemas/
+*.tsbuildinfo
+*.exe
+*.msi
+*.pdb
+
+# Local TodoCue data, API connection and backups
+.todocue/
+connection.json
+connection.json.tmp
+desktop-win-settings.json
+*.sqlite*
+*.db
+*.db-*
+*.bak
+backups/
+
+# VibeBar data and local caches
+.vibebar/
+vibebar/
+settings.json
+last-quota*.json
+token-index*.json*
+*.jsonl
+*.jsonl.zst
+
+# Local credentials, signing keys and development configuration
+.env
+.env.*
+!.env.example
+.npmrc
+credentials.json
+secrets.json
+*.pem
+*.key
+*.pfx
+*.p12
+*.local
+.idea/
+.vscode/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

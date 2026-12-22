@@ -1,0 +1,105 @@
+.capsule-root { position: relative; }
+.capsule-root.expanded[data-dock="left"] { padding-left: 7px; }
+.capsule-root.expanded[data-dock="right"] { padding-right: 7px; }
+.capsule-root.expanded[data-dock="top"] { padding-top: 6px; }
+.integrated .capsule-pill {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  left: 6px;
+  width: 140px;
+  height: 26px;
+  padding: 1px;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.integrated .capsule-pill.vertical { width: 48px; height: 100px; padding: 2px; }
+.integrated[data-dock="right"] .capsule-pill { left: auto; right: 6px; }
+.capsule-pill > button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  gap: 6px;
+  color: inherit;
+  border-radius: 20px;
+  min-height: 0;
+}
+.capsule-pill.vertical > button { flex-direction: column; }
+.integrated .capsule-pill.vertical > button { gap: 2px; }
+.integrated .capsule-pill > button:hover { background: #ffffff12; }
+.integrated .capsule-pill .capsule-count { font: 600 15px/17px "Segoe UI", sans-serif; }
+.vibe-trigger::before {
+  content: "";
+  position: absolute;
+  left: -1.5px;
+  top: 20%;
+  height: 60%;
+  width: 1px;
+  background: #ffffff29;
+}
+.vertical .vibe-trigger::before { top: -1.5px; left: 22%; width: 56%; height: 1px; }
+.vibe-logo {
+  width: 20px;
+  height: 18px;
+  display: inline-grid;
+  place-items: center;
+  color: #aacaff;
+  background: #7faaff30;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.vibe-logo.antigravity { color: #79e0c0; background: #6adfb526; }
+.vibe-percent { font: 650 13px/16px "Segoe UI", sans-serif; letter-spacing: -.25px; }
+.vibe-stale-dot { position: absolute; top: 5px; right: 3px; width: 5px; height: 5px; background: #ffb257; border-radius: 50%; }
+.vibe-percent.low, .vibe-main.low b { color: #ff737a; }
+.vibe-percent.warning, .vibe-main.warning b, .vibe-bottom small.warn { color: #ffb064; }
+.vibe-percent.missing { color: #999fae; }
+.capsule-card.vibe-card {
+  background: #141518;
+  padding: 15px 18px;
+  gap: 0;
+  font-variant-numeric: tabular-nums;
+  --subtle: #acb1bc;
+  --divider: #303238;
+  color: #f5f6fa;
+}
+.vibe-heading, .vibe-main, .vibe-row, .vibe-clock, .vibe-bottom,
+.vibe-card button { display: flex; align-items: center; gap: 8px; }
+.vibe-card button { padding: 5px; border-radius: 9px; gap: 3px; color: #cbd3e0; }
+.vibe-card button:hover { background: #ffffff14; color: white; }
+.vibe-heading { font-size: 15px; }
+.vibe-heading strong { font-weight: 600; }
+.vibe-heading button { margin-left: auto; margin-right: -5px; }
+.vibe-plan, .vibe-card small, .vibe-clock {
+  color: var(--subtle);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.vibe-plan, .vibe-main small { text-overflow: ellipsis; overflow: hidden; }
+.vibe-main { align-items: baseline; margin: 9px 0 8px; color: var(--subtle); font-size: 12px; white-space: nowrap; }
+.vibe-main b { color: #fafbff; font-size: 32px; font-weight: 600; line-height: 1.15; letter-spacing: -1.2px; }
+.vibe-main small { margin-left: auto; }
+.vibe-meter { height: 5px; background: #34373e; border-radius: 6px; overflow: hidden; }
+.vibe-meter i { display: block; height: 100%; border-radius: inherit; background: #83afff; transition: width .25s; }
+.vibe-rows { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+.vibe-row { color: #dfe3ed; font-size: 12px; gap: 9px; }
+.vibe-row .vibe-meter { flex: 1; height: 4px; }
+.vibe-row .vibe-meter i { background: #65d7b9; }
+.vibe-row b { font-weight: 600; }
+.vibe-card .vibe-meter i.warning { background: #ffb064; }
+.vibe-card .vibe-meter i.low { background: #ff737a; }
+.vibe-stats {
+  display: flex;
+  justify-content: space-between;
+  padding: 11px 0;
+  border-block: 1px solid var(--divider);
+  color: var(--subtle);
+  font-size: 12px;
+}
+.vibe-stats b { display: block; margin-top: 2px; color: white; font-weight: 600; font-size: 18px; letter-spacing: -.4px; }
+.vibe-clock { margin: 11px 0 3px; gap: 10px; }
+.vibe-bottom { justify-content: space-between; }
+.vibe-bottom button { margin-right: -4px; color: #aecaff; font-weight: 500; font-size: 12px; }
