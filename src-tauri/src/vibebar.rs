@@ -39,6 +39,12 @@ pub struct Quota {
     five_hour: Option<Metric>,
 }
 
+impl Quota {
+    fn is_dual(&self) -> bool {
+        self.weekly.is_some() && self.five_hour.is_some()
+    }
+}
+
 fn small_file<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
     let f = File::open(path).ok()?;
     if f.metadata().ok()?.len() > 512 * 1024 {
@@ -296,17 +302,28 @@ pub fn installed() -> bool {
     folder().is_some_and(|p| p.join("settings.json").is_file())
 }
 
+// The initial window needs the quota shape before it is shown, without decoding the token index.
+fn active_quota(dir: &Path) -> Option<(Preferences, Option<Quota>)> {
+    let config: Preferences = small_file(&dir.join("settings.json"))?;
+    let provider = config.active_provider.as_str();
+    let quota = match provider {
+        "codex" => quota(&dir.join("last-quota-codex.json"), provider, "codex"),
+        "antigravity" => quota(&dir.join("last-quota.json"), provider, "gemini"),
+        _ => None,
+    };
+    Some((config, quota))
+}
+
+pub fn initial_dual_quota() -> bool {
+    folder()
+        .and_then(|dir| active_quota(&dir)?.1)
+        .is_some_and(|q| q.is_dual())
+}
+
 impl Reader {
     fn read(&self, dir: &Path) -> Result<Summary, String> {
-        let config: Preferences =
-            small_file(&dir.join("settings.json")).ok_or("VibeBar settings unavailable")?;
+        let (config, quota) = active_quota(dir).ok_or("VibeBar settings unavailable")?;
         let provider = config.active_provider;
-        // A selection change may leave both the index and quota files untouched.
-        let quota = match provider.as_str() {
-            "codex" => quota(&dir.join("last-quota-codex.json"), &provider, "codex"),
-            "antigravity" => quota(&dir.join("last-quota.json"), &provider, "gemini"),
-            _ => None,
-        };
         let usage = match provider.as_str() {
             "codex" | "antigravity" => self.0.lock().ok().and_then(|mut c| {
                 c.load(
@@ -327,12 +344,16 @@ impl Reader {
 }
 
 #[tauri::command]
-pub async fn get_vibe_usage(reader: tauri::State<'_, Reader>) -> Result<Summary, String> {
+pub async fn get_vibe_usage(app: tauri::AppHandle, reader: tauri::State<'_, Reader>) -> Result<Summary, String> {
     let dir = folder().ok_or("VibeBar data folder unavailable")?;
     let reader = reader.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || reader.read(&dir))
+    let summary = tauri::async_runtime::spawn_blocking(move || reader.read(&dir))
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())??;
+    if let Some(quota) = &summary.quota {
+        crate::sync_quota_layout(&app, quota.is_dual());
+    }
+    Ok(summary)
 }
 
 #[tauri::command]

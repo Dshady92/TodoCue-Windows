@@ -221,7 +221,7 @@ export function SettingsView({ settings, onSave, onClose }: Props) {
               <span className="setting-hint">{settings.language === "en" ? "Follows VibeBar selection" : "跟随 VibeBar 当前选择"}</span>
             </div>
             <div className="setting-row">
-              <span className="setting-label">{settings.language === "en" ? "Remaining" : "常显额度"}</span>
+              <span className="setting-label">{settings.language === "en" ? "Show first" : "优先显示"}</span>
               <div className="chip-row">
                 {(["weekly", "five_hour"] as const).map((id) => (
                   <button type="button" key={id} className={`seg-btn ${settings.vibeWindow === id ? "active" : ""}`}
@@ -232,8 +232,8 @@ export function SettingsView({ settings, onSave, onClose }: Props) {
               </div>
             </div>
             <span className="setting-hint">{settings.language === "en"
-              ? "Keep VibeBar running with Show Today's Tokens enabled. An unavailable window displays —."
-              : "保持 VibeBar 运行，在「顶部状态栏」打开「显示今日 Token」。未提供的额度显示为 —。"}</span>
+              ? "The capsule shows both balances when available. Keep VibeBar running with Show Today's Tokens enabled."
+              : "有两项额度时，胶囊会同时显示。请保持 VibeBar 运行，并在「顶部状态栏」打开「显示今日 Token」。"}</span>
           </>}
         </div>
 

@@ -3,18 +3,15 @@
 .capsule-root.expanded[data-dock="right"] { padding-right: 7px; }
 .capsule-root.expanded[data-dock="top"] { padding-top: 6px; }
 .integrated .capsule-pill {
-  position: absolute;
-  z-index: 2;
-  top: 6px;
-  left: 6px;
-  width: 140px;
-  height: 26px;
   padding: 1px;
   gap: 2px;
   font-variant-numeric: tabular-nums;
 }
-.integrated .capsule-pill.vertical { width: 48px; height: 100px; padding: 2px; }
-.integrated[data-dock="right"] .capsule-pill { left: auto; right: 6px; }
+.integrated .capsule-pill.vertical { padding: 2px; }
+.integrated .capsule-pill .cue-trigger { flex: 0 0 62px; }
+.integrated .capsule-pill.vertical .cue-trigger { flex-basis: 44px; }
+.integrated .capsule-pill .vibe-trigger { flex: 1; gap: 7px; }
+.vibe-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .capsule-pill > button {
   position: relative;
   display: flex;
@@ -26,6 +23,7 @@
   color: inherit;
   border-radius: 20px;
   min-height: 0;
+  min-width: 0;
 }
 .capsule-pill.vertical > button { flex-direction: column; }
 .integrated .capsule-pill.vertical > button { gap: 2px; }
@@ -52,10 +50,23 @@
   flex-shrink: 0;
 }
 .vibe-logo.antigravity { color: #79e0c0; background: #6adfb526; }
+.vibe-balance, .vibe-quota { --quota-color: #93bcff; }
+.vibe-balance.five_hour, .vibe-quota.five_hour { --quota-color: #79e0c0; }
+.vibe-balance { display: inline-flex; gap: 3px; align-items: baseline; white-space: nowrap; }
+/* The native window keeps its current size during a hover or drag. If a second
+   balance arrives then, keep the preferred one visible until the rail widens. */
+@media (max-width: 190px) {
+  .capsule-pill:not(.vertical) .vibe-balance + .vibe-balance { display: none; }
+}
+@media (max-height: 120px) {
+  .capsule-pill.vertical .vibe-balance + .vibe-balance { display: none; }
+}
+.vibe-period { color: var(--quota-color); font-size: 11px; font-weight: 600; }
 .vibe-percent { font: 650 13px/16px "Segoe UI", sans-serif; letter-spacing: -.25px; }
-.vibe-stale-dot { position: absolute; top: 5px; right: 3px; width: 5px; height: 5px; background: #ffb257; border-radius: 50%; }
-.vibe-percent.low, .vibe-main.low b { color: #ff737a; }
-.vibe-percent.warning, .vibe-main.warning b, .vibe-bottom small.warn { color: #ffb064; }
+.vibe-stale-dot { position: absolute; top: 2px; left: 3px; width: 5px; height: 5px; background: #ffb257; border-radius: 50%; }
+.vertical .vibe-stale-dot { top: 8px; left: auto; right: 6px; }
+.vibe-percent.low, .vibe-quota.low { --quota-color: #ff737a; color: var(--quota-color); }
+.vibe-percent.warning, .vibe-quota.warning, .vibe-bottom small.warn { --quota-color: #ffb064; color: var(--quota-color); }
 .vibe-percent.missing { color: #999fae; }
 .capsule-card.vibe-card {
   background: #141518;
@@ -66,31 +77,29 @@
   --divider: #303238;
   color: #f5f6fa;
 }
-.vibe-heading, .vibe-main, .vibe-row, .vibe-clock, .vibe-bottom,
+.vibe-heading, .vibe-bottom,
 .vibe-card button { display: flex; align-items: center; gap: 8px; }
 .vibe-card button { padding: 5px; border-radius: 9px; gap: 3px; color: #cbd3e0; }
 .vibe-card button:hover { background: #ffffff14; color: white; }
 .vibe-heading { font-size: 15px; }
-.vibe-heading strong { font-weight: 600; }
-.vibe-heading button { margin-left: auto; margin-right: -5px; }
-.vibe-plan, .vibe-card small, .vibe-clock {
+.vibe-heading strong { font-weight: 600; white-space: nowrap; }
+.vibe-heading button { margin-right: -5px; flex-shrink: 0; }
+.vibe-plan, .vibe-card small, .vibe-freshness {
   color: var(--subtle);
   font-size: 11px;
   white-space: nowrap;
 }
-.vibe-plan, .vibe-main small { text-overflow: ellipsis; overflow: hidden; }
-.vibe-main { align-items: baseline; margin: 9px 0 8px; color: var(--subtle); font-size: 12px; white-space: nowrap; }
-.vibe-main b { color: #fafbff; font-size: 32px; font-weight: 600; line-height: 1.15; letter-spacing: -1.2px; }
-.vibe-main small { margin-left: auto; }
+.vibe-plan, .vibe-quota small { text-overflow: ellipsis; overflow: hidden; }
+.vibe-quotas { flex: 1; display: flex; align-items: center; gap: 10px; }
+.vibe-unavailable { color: var(--subtle); }
+.vibe-quota { flex: 1; min-width: 0; padding: 8px 10px; background: #ffffff08; border-radius: 12px; }
+.vibe-quota > div:first-child { display: flex; align-items: baseline; justify-content: space-between; }
+.vibe-quota span { color: #dfe3ed; font-size: 12px; }
+.vibe-quota b { font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -.5px; }
+.vibe-quota small { display: block; min-height: 16px; }
 .vibe-meter { height: 5px; background: #34373e; border-radius: 6px; overflow: hidden; }
-.vibe-meter i { display: block; height: 100%; border-radius: inherit; background: #83afff; transition: width .25s; }
-.vibe-rows { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
-.vibe-row { color: #dfe3ed; font-size: 12px; gap: 9px; }
-.vibe-row .vibe-meter { flex: 1; height: 4px; }
-.vibe-row .vibe-meter i { background: #65d7b9; }
-.vibe-row b { font-weight: 600; }
-.vibe-card .vibe-meter i.warning { background: #ffb064; }
-.vibe-card .vibe-meter i.low { background: #ff737a; }
+.vibe-quota .vibe-meter { margin: 6px 0; }
+.vibe-meter i { display: block; height: 100%; border-radius: inherit; background: var(--quota-color); transition: width .25s; }
 .vibe-stats {
   display: flex;
   justify-content: space-between;
@@ -100,6 +109,35 @@
   font-size: 12px;
 }
 .vibe-stats b { display: block; margin-top: 2px; color: white; font-weight: 600; font-size: 18px; letter-spacing: -.4px; }
-.vibe-clock { margin: 11px 0 3px; gap: 10px; }
-.vibe-bottom { justify-content: space-between; }
+.vibe-freshness {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: auto;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 12px;
+  background: #ffffff0c;
+}
+.vibe-freshness::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #888e99; }
+.vibe-freshness.fresh::before { background: #55d498; }
+.vibe-freshness.stale::before { background: #ffb064; }
+.vibe-freshness [role="tooltip"] {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 1;
+  display: none;
+  gap: 12px;
+  padding: 6px 9px;
+  border: 1px solid #ffffff20;
+  border-radius: 8px;
+  background: #292b31;
+  color: #e1e5ee;
+  box-shadow: 0 3px 10px #0005;
+  pointer-events: none;
+}
+.vibe-freshness:is(:hover, :focus-visible) [role="tooltip"] { display: flex; }
+.vibe-bottom { justify-content: space-between; margin-top: 8px; }
 .vibe-bottom button { margin-right: -4px; color: #aecaff; font-weight: 500; font-size: 12px; }

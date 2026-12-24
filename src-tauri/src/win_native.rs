@@ -152,8 +152,15 @@ pub fn position_capsule(
 ) {
     let rect = monitor_work_rect_for_window(window);
     let (position, size) = capsule_bounds(rect, edge, anchor, width_dip, height_dip);
-    let _ = window.set_size(size);
-    let _ = window.set_position(position);
+    let _ = set_capsule_bounds(window, position, size);
+}
+
+pub fn cursor_over_capsule(rail: &WebviewWindow) -> bool {
+    let (Ok(cursor), Ok(pos), Ok(size)) = (rail.cursor_position(), rail.outer_position(), rail.outer_size()) else {
+        return false;
+    };
+    (0.0..size.width as f64).contains(&(cursor.x - pos.x as f64))
+        && (0.0..size.height as f64).contains(&(cursor.y - pos.y as f64))
 }
 
 // Only the card is clamped at a corner. Use the actual rail bounds, including
@@ -207,11 +214,19 @@ pub fn position_flyout(
         width,
         height,
     );
+    set_capsule_bounds(card, pos, size)
+}
+
+fn set_capsule_bounds(
+    window: &WebviewWindow,
+    pos: PhysicalPosition<i32>,
+    size: PhysicalSize<u32>,
+) -> tauri::Result<()> {
     #[cfg(windows)]
     {
         use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE};
-        // Commit position and size together when switching between the two cards.
-        let hwnd = windows::Win32::Foundation::HWND(card.hwnd()?.0 as *mut _);
+        // Move and resize together, without an intermediate frame at the old origin.
+        let hwnd = windows::Win32::Foundation::HWND(window.hwnd()?.0 as *mut _);
         unsafe {
             if SetWindowPos(hwnd, HWND_TOPMOST, pos.x, pos.y, size.width as i32,
                 size.height as i32, SWP_NOACTIVATE).is_ok() {
@@ -219,8 +234,8 @@ pub fn position_flyout(
             }
         }
     }
-    card.set_position(pos)?;
-    card.set_size(size)
+    window.set_position(pos)?;
+    window.set_size(size)
 }
 
 fn capsule_bounds(
@@ -650,16 +665,39 @@ mod capsule_tests {
     use super::*;
 
     #[test]
+    fn single_balance_uses_a_compact_viewport_at_the_same_anchor() {
+        let rect = WorkRect { left: 0, top: 0, right: 1920, bottom: 1032, scale: 1.25 };
+        for edge in [DockEdge::Top, DockEdge::Left, DockEdge::Right] {
+            let bounds = |dual| {
+                let (w, h) = crate::collapsed_capsule_size(&edge, true, dual);
+                capsule_bounds(rect, &edge, 0.5, w, h)
+            };
+            let (pos, size) = bounds(false);
+            let (wide, both) = bounds(true);
+            if edge == DockEdge::Top {
+                assert_eq!(size.width, 210);
+                assert_eq!(pos.x * 2 + size.width as i32, wide.x * 2 + both.width as i32);
+                assert_eq!(pos.y, wide.y);
+            } else {
+                assert_eq!(size.height, 140);
+                assert_eq!(pos.x, wide.x);
+                assert!(size.height < both.height);
+            }
+        }
+    }
+
+    #[test]
     fn bottom_rail_is_adjacent_to_both_cards_without_moving() {
         let rect = WorkRect { left: 0, top: 0, right: 1920, bottom: 1032, scale: 1.0 };
         for edge in [DockEdge::Left, DockEdge::Right] {
-            let (pill, size) = capsule_bounds(rect, &edge, 0.885714, 60.0, 112.0);
-            assert_eq!(pill.y, 810);
-            for (w,h) in [(374.,308.), (548.,620.)] {
+            let (w, h) = crate::collapsed_capsule_size(&edge, true, true);
+            let (pill, size) = capsule_bounds(rect, &edge, 0.885714, w, h);
+            assert_eq!(pill.y, 793);
+            for (w,h) in [(374.,286.), (548.,620.)] {
                 let (pos, card) = flyout_bounds(rect, &edge, pill, size, w, h);
                 assert_eq!(pos.y + card.height as i32, 1026);
                 if edge == DockEdge::Left {
-                    assert_eq!(pos.x, pill.x + 60);
+                    assert_eq!(pos.x, pill.x + size.width as i32);
                 } else {
                     assert_eq!(pos.x + card.width as i32, pill.x);
                 }
@@ -671,7 +709,9 @@ mod capsule_tests {
     fn top_flyout_respects_scaled_monitor_corners() {
         let rect = WorkRect { left: -1080, top: -120, right: 0, bottom: 780, scale: 1.5 };
         for anchor in [0., 1.] {
-            let (pill, size) = capsule_bounds(rect, &DockEdge::Top, anchor, 152., 38.);
+            let (w, h) = crate::collapsed_capsule_size(&DockEdge::Top, true, true);
+            let (pill, size) = capsule_bounds(rect, &DockEdge::Top, anchor, w, h);
+            assert_eq!(size, PhysicalSize::new(336, 57));
             let (pos, card) = flyout_bounds(rect, &DockEdge::Top, pill, size, 548., 620.);
             assert_eq!(pos.y, pill.y + 57);
             assert!(pos.x >= -1071 && pos.x + card.width as i32 <= -9);
@@ -693,7 +733,7 @@ mod capsule_tests {
             (DockEdge::Right, -99, 732, 90, 168),
             (DockEdge::Top, -654, -111, 228, 57),
         ] {
-            let (w, h) = crate::collapsed_capsule_size(&edge);
+            let (w, h) = crate::collapsed_capsule_size(&edge, false, false);
             let (position, size) = capsule_bounds(rect, &edge, 0.5, w, h);
             assert_eq!(position, PhysicalPosition::new(x, y));
             assert_eq!(size, PhysicalSize::new(width, height));

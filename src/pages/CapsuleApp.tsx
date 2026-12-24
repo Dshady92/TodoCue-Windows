@@ -224,7 +224,7 @@ export function CapsuleApp() {
             {remaining > 99 ? "99+" : remaining}
           </span>
         </button>
-        {integrated && <button type="button" aria-label="VibeBar"
+        {integrated && <button type="button"
           className="vibe-trigger"
           onMouseEnter={() => hover(true)}
           onClick={e => { if (!e.detail) open(true, true); }}>
@@ -378,7 +378,7 @@ export function CapsuleFlyout() {
       restCount > 0 ? Math.min(220, listSections.length * 28 + restCount * 54) : 0;
     const heroHeight = nextTask ? 162 : 94;
     const cueHeight = cues.length > 0 ? cues.length * 120 : 0;
-    const height = usageOpen ? 308 : Math.min(620, 178 + heroHeight + listHeight + cueHeight);
+    const height = usageOpen ? 286 : Math.min(620, 178 + heroHeight + listHeight + cueHeight);
     void api.presentCapsule({
       expanded,
       autoHide: !pinned && cues.length === 0,

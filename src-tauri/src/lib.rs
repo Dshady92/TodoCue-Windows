@@ -29,8 +29,19 @@ pub struct AppState {
     pub capsule_expanded: AtomicBool,
     pub capsule_auto_hide: AtomicBool,
     pub capsule_dragging: AtomicBool,
+    dual_quota: AtomicBool,
     pub capsule_hidden_by_fullscreen: AtomicBool,
     pub last_tray_click: Mutex<Option<Instant>>,
+}
+
+impl AppState {
+    fn capsule_size(&self, settings: &DesktopSettings) -> (f64, f64) {
+        collapsed_capsule_size(
+            &settings.capsule_edge,
+            settings.vibe_enabled,
+            self.dual_quota.load(Ordering::SeqCst),
+        )
+    }
 }
 
 #[derive(serde::Deserialize)]
@@ -261,7 +272,7 @@ fn capsule_start_drag(app: AppHandle, state: State<'_, AppState>) -> Result<(), 
                 let next = s.clone();
                 drop(s);
 
-                let (w, h) = collapsed_capsule_size(&edge);
+                let (w, h) = st.capsule_size(&next);
                 win_native::style_capsule_window(&cap, false);
                 win_native::position_capsule(&cap, &edge, anchor, w, h);
                 let _ = handle.emit("settings:changed", &next);
@@ -393,19 +404,43 @@ fn apply_capsule_settings(app: &AppHandle, s: &DesktopSettings) {
             win_native::hide_capsule_window(&win);
             return;
         }
-        let (w, h) = collapsed_capsule_size(&s.capsule_edge);
+        let (w, h) = app.state::<AppState>().capsule_size(s);
         win_native::style_capsule_window(&win, false);
         win_native::position_capsule(&win, &s.capsule_edge, s.capsule_anchor, w, h);
         win_native::show_no_activate(&win);
     }
 }
 
-fn collapsed_capsule_size(edge: &DockEdge) -> (f64, f64) {
-    // Match the transparent viewport in CapsuleApp.tsx, including its shadow padding.
-    match edge {
-        DockEdge::Top => (152.0, 38.0),
-        DockEdge::Left | DockEdge::Right => (60.0, 112.0),
+fn collapsed_capsule_size(edge: &DockEdge, vibe_enabled: bool, dual: bool) -> (f64, f64) {
+    // Reserve the widest percentage in each layout, plus 6 DIP of shadow on each side.
+    match (edge, vibe_enabled, dual) {
+        (DockEdge::Top, false, _) => (152.0, 38.0),
+        (DockEdge::Top, true, false) => (168.0, 38.0),
+        (DockEdge::Top, true, true) => (224.0, 38.0),
+        (_, false, _) => (60.0, 112.0),
+        (_, true, false) => (72.0, 112.0),
+        (_, true, true) => (72.0, 132.0),
     }
+}
+
+fn sync_quota_layout(app: &AppHandle, dual: bool) {
+    if app.state::<AppState>().dual_quota.load(Ordering::SeqCst) == dual {
+        return;
+    }
+    let Some(rail) = app.get_webview_window("capsule") else { return };
+    // The next poll retries after a drag or open card. Never resize under the pointer.
+    let _ = app.run_on_main_thread(move || {
+        let state = rail.state::<AppState>();
+        if !can_follow_cursor(&state) || win_native::cursor_over_capsule(&rail) {
+            return;
+        }
+        let settings = state.settings.lock().unwrap().clone();
+        if !settings.vibe_enabled || state.dual_quota.swap(dual, Ordering::SeqCst) == dual {
+            return;
+        }
+        let (w, h) = state.capsule_size(&settings);
+        win_native::position_capsule(&rail, &settings.capsule_edge, settings.capsule_anchor, w, h);
+    });
 }
 
 fn register_global_shortcut(app: &AppHandle, shortcut_str: &str) -> Result<(), String> {
@@ -646,7 +681,7 @@ fn spawn_capsule_watcher(app: AppHandle) {
                         &monitor,
                         edge,
                         settings.capsule_anchor,
-                        collapsed_capsule_size(edge),
+                        state.capsule_size(&settings),
                     );
                     sync_fullscreen_visibility(&state, &capsule);
                 });
@@ -677,6 +712,7 @@ pub fn run() {
         capsule_expanded: AtomicBool::new(false),
         capsule_auto_hide: AtomicBool::new(false),
         capsule_dragging: AtomicBool::new(false),
+        dual_quota: AtomicBool::new(initial_settings.vibe_enabled && vibebar::initial_dual_quota()),
         capsule_hidden_by_fullscreen: AtomicBool::new(false),
         last_tray_click: Mutex::new(None),
     };
@@ -773,7 +809,7 @@ pub fn run() {
                 WebviewUrl::App("index.html?window=flyout".into()),
             )
             .title("TodoCue Flyout")
-            .inner_size(374.0, 308.0)
+            .inner_size(374.0, 286.0)
             .decorations(false)
             .transparent(true)
             .shadow(false)
@@ -791,7 +827,7 @@ pub fn run() {
                 }
             });
 
-            let (cw, ch) = collapsed_capsule_size(&initial_settings.capsule_edge);
+            let (cw, ch) = handle.state::<AppState>().capsule_size(&initial_settings);
             let capsule = WebviewWindowBuilder::new(
                 &handle,
                 "capsule",
