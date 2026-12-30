@@ -9,7 +9,13 @@ import {
   Pin,
   Plus,
 } from "lucide-react";
-import { addDaysYmd, api, defaultSettings, formatIsoToLocalDate } from "../api";
+import {
+  addDaysYmd,
+  api,
+  defaultSettings,
+  formatIsoToLocalDate,
+  localTodayYmd,
+} from "../api";
 import { CheckCircle, CueMark } from "../components/DialWidgets";
 import { useVibeUsage, VibeBadge, VibeCard } from "../components/VibeUsage";
 import "../styles/vibe.css";
@@ -292,6 +298,8 @@ export function CapsuleFlyout() {
     if (usage) {
       setSummary(summary);
       setPinned(false);
+    } else {
+      void refreshBoard();
     }
     openCapsule(click && !usage, usage);
     if (click && !usage) setTimeout(() => inputRef.current?.focus(), 100);
@@ -330,7 +338,7 @@ export function CapsuleFlyout() {
     return () => window.removeEventListener("keydown", onKey);
   }, [collapseCapsule]);
 
-  const todayDate = board?.context.today ?? new Date().toISOString().slice(0, 10);
+  const todayDate = localTodayYmd(board?.context.timezone);
   const remaining = board?.today.remaining ?? 0;
   const doneToday = board?.today.completed.length ?? 0;
   const totalToday = remaining + doneToday;
@@ -448,9 +456,10 @@ export function CapsuleFlyout() {
   };
 
   const rescheduleTomorrow = async (task: Task) => {
+    const today = localTodayYmd(board?.context.timezone);
     await api.updateTask(task.id, {
       expectedVersion: task.version,
-      scheduledDate: addDaysYmd(todayDate, 1),
+      scheduledDate: addDaysYmd(today, 1),
       scheduledAt: null,
     });
     showFeedback(lang === "en" ? "Moved to tomorrow" : "已改期到明天");
@@ -461,7 +470,8 @@ export function CapsuleFlyout() {
     e.preventDefault();
     const title = quick.trim();
     if (!title) return;
-    await api.createTask({ title, scheduledDate: todayDate });
+    const today = localTodayYmd(board?.context.timezone);
+    await api.createTask({ title, scheduledDate: today });
     setQuick("");
     await refreshBoard();
   };

@@ -7,8 +7,15 @@ use tauri::{AppHandle, Emitter};
 pub fn spawn_reminder_scheduler(engine: Arc<TaskEngine>, app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let mut interval = tokio::time::interval(Duration::from_secs(5));
+        interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        let mut last_today = engine.context().today;
         loop {
             interval.tick().await;
+            let current_today = engine.context().today;
+            if current_today != last_today {
+                last_today = current_today;
+                engine.emit("day.changed", None, None);
+            }
             if let Ok(due_list) = engine.claim_due_reminders() {
                 for (rem, task, late) in due_list {
                     let prefix = if late { "错过的提醒 · " } else { "提醒 · " };

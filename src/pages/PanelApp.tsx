@@ -16,6 +16,7 @@ import {
   defaultSettings,
   formatIsoToLocalDate,
   isTauri,
+  localTodayYmd,
 } from "../api";
 import { CueMark, DialGauge } from "../components/DialWidgets";
 import { QuickAdd } from "../components/QuickAdd";
@@ -117,6 +118,7 @@ export function PanelApp() {
     void api.onSettingsChanged((s) => setSettings(s)).then((fn) => (u2 = fn));
     void api
       .onPanelRoute((r) => {
+        void refreshBoard();
         if (r === "new_task") setRoute({ kind: "new" });
         else if (r === "settings") setRoute({ kind: "settings" });
         else if (r.startsWith("task:"))
@@ -125,10 +127,19 @@ export function PanelApp() {
       })
       .then((fn) => (u3 = fn));
 
+    const onFocus = () => void refreshBoard();
+    const onVisibility = () => {
+      if (!document.hidden) void refreshBoard();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
       u1?.();
       u2?.();
       u3?.();
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [refreshBoard]);
 
@@ -177,7 +188,7 @@ export function PanelApp() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [quickDraft, route.kind, searchOpen, settings.panelPinned, toast]);
 
-  const todayDate = board?.context.today ?? new Date().toISOString().slice(0, 10);
+  const todayDate = localTodayYmd(board?.context.timezone);
 
   // Task operations
   const handleQuickAdd = async (title: string) => {
@@ -192,7 +203,7 @@ export function PanelApp() {
     try {
       await api.createTask({
         title,
-        scheduledDate: todayDate,
+        scheduledDate: localTodayYmd(board?.context.timezone),
       });
       await refreshBoard();
     } catch (err) {
@@ -227,7 +238,7 @@ export function PanelApp() {
   };
 
   const handleRescheduleTomorrow = async (task: Task) => {
-    const tmrw = addDaysYmd(todayDate, 1);
+    const tmrw = addDaysYmd(localTodayYmd(board?.context.timezone), 1);
     await api.updateTask(task.id, {
       expectedVersion: task.version,
       scheduledDate: tmrw,
